@@ -29,6 +29,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -49,7 +50,9 @@ import com.controllermobile.bluetooth.HidGamepadManager
 import com.controllermobile.bluetooth.HidStatus
 import com.controllermobile.bluetooth.displayName
 import com.controllermobile.bluetooth.isComputer
+import com.controllermobile.bluetooth.label
 import com.controllermobile.data.ControllerLayout
+import com.controllermobile.data.TriggerMode
 import com.controllermobile.ui.components.DiamondLayout
 import com.controllermobile.ui.theme.AppBackground
 import com.controllermobile.ui.theme.AppSurface
@@ -63,8 +66,13 @@ fun HomeScreen(
     manager: HidGamepadManager,
     layout: ControllerLayout,
     onLayoutChange: (ControllerLayout) -> Unit,
+    triggerMode: TriggerMode,
+    onTriggerModeChange: (TriggerMode) -> Unit,
     permissionsGranted: Boolean,
     onRequestPermissions: () -> Unit,
+    onStartGamepad: () -> Unit,
+    onStopGamepad: () -> Unit,
+    onEditLayout: () -> Unit,
     onPlay: () -> Unit,
 ) {
     val status by manager.status.collectAsStateWithLifecycle()
@@ -120,6 +128,19 @@ fun HomeScreen(
             ) {
                 Text("Mulai Main", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
             }
+            OutlinedButton(onClick = onEditLayout, modifier = Modifier.fillMaxWidth()) {
+                Text("Atur posisi tombol (${layout.style().name})")
+            }
+            SettingRow(
+                title = "Trigger analog",
+                subtitle = if (triggerMode == TriggerMode.ANALOG) {
+                    "Sentuh bagian atas trigger = ringan, geser ke bawah = penuh"
+                } else {
+                    "Trigger langsung penuh saat ditekan"
+                },
+                checked = triggerMode == TriggerMode.ANALOG,
+                onCheckedChange = { onTriggerModeChange(if (it) TriggerMode.ANALOG else TriggerMode.DIGITAL) },
+            )
         }
 
         // ---------------------------------------------------------- kanan: koneksi
@@ -136,6 +157,10 @@ fun HomeScreen(
             when {
                 !permissionsGranted -> Button(onClick = onRequestPermissions, modifier = Modifier.fillMaxWidth()) {
                     Text("Izinkan akses Bluetooth")
+                }
+
+                status is HidStatus.Idle -> Button(onClick = onStartGamepad, modifier = Modifier.fillMaxWidth()) {
+                    Text("Aktifkan gamepad")
                 }
 
                 status is HidStatus.BluetoothOff -> Button(
@@ -185,7 +210,35 @@ fun HomeScreen(
                     PairingHelp()
                 }
             }
+
+            if (permissionsGranted && status !is HidStatus.Idle) {
+                TextButton(onClick = onStopGamepad, modifier = Modifier.fillMaxWidth()) {
+                    Text("Matikan gamepad", color = StatusRed)
+                }
+            }
         }
+    }
+}
+
+@Composable
+private fun SettingRow(
+    title: String,
+    subtitle: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(AppSurface, RoundedCornerShape(12.dp))
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(title)
+            Text(subtitle, color = TextSecondary, fontSize = 12.sp)
+        }
+        Switch(checked = checked, onCheckedChange = onCheckedChange)
     }
 }
 
@@ -308,10 +361,11 @@ private fun PairingHelp() {
     ) {
         Text("Cara menyambungkan ke PC", fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
         val steps = listOf(
-            "Biarkan aplikasi ini terbuka, lalu tekan \"Buat HP terlihat\".",
+            "Tekan \"Buat HP terlihat\".",
             "Di PC: Settings › Bluetooth & devices › Add device › Bluetooth, pilih nama HP ini.",
             "Kalau HP sudah pernah dipasangkan dengan PC, hapus dulu (Remove device) di PC dan HP, lalu pasangkan ulang agar PC mengenalinya sebagai gamepad.",
             "Setelah terpasang, tekan \"Hubungkan\" di nama PC pada daftar di atas.",
+            "Gamepad tetap aktif walau aplikasi ditutup. Matikan lewat notifikasi atau tombol \"Matikan gamepad\".",
         )
         steps.forEachIndexed { i, step ->
             Text("${i + 1}. $step", color = TextSecondary, fontSize = 12.sp)
@@ -320,13 +374,12 @@ private fun PairingHelp() {
     }
 }
 
-fun HidStatus.describe(): Pair<Color, String> = when (this) {
-    HidStatus.Idle -> TextSecondary to "Belum aktif"
-    HidStatus.Unsupported -> StatusRed to "HP ini tidak mendukung mode gamepad Bluetooth (HID Device)."
-    HidStatus.BluetoothOff -> StatusRed to "Bluetooth mati"
-    HidStatus.Starting -> StatusAmber to "Menyiapkan gamepad…"
-    HidStatus.Ready -> StatusAmber to "Siap — belum terhubung ke PC"
-    is HidStatus.Connecting -> StatusAmber to "Menghubungkan ke $name…"
-    is HidStatus.Connected -> StatusGreen to "Terhubung ke $name"
-    is HidStatus.Error -> StatusRed to message
+fun HidStatus.describe(): Pair<Color, String> {
+    val color = when (this) {
+        HidStatus.Idle -> TextSecondary
+        HidStatus.Unsupported, HidStatus.BluetoothOff, is HidStatus.Error -> StatusRed
+        HidStatus.Starting, HidStatus.Ready, is HidStatus.Connecting -> StatusAmber
+        is HidStatus.Connected -> StatusGreen
+    }
+    return color to label()
 }

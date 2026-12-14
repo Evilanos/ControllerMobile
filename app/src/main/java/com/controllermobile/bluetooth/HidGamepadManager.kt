@@ -161,11 +161,15 @@ class HidGamepadManager(context: Context) {
 
     fun setRightStick(x: Float, y: Float) = _state.update { it.copy(rx = x, ry = y) }
 
-    /** Trigger dikirim sebagai sumbu analog sekaligus tombol digital. */
-    fun setTrigger(left: Boolean, pressed: Boolean) = _state.update {
-        val value = if (pressed) 1f else 0f
-        if (left) it.withButton(GamepadButton.LT, pressed).copy(lt = value)
-        else it.withButton(GamepadButton.RT, pressed).copy(rt = value)
+    /**
+     * Trigger dikirim sebagai sumbu analog (0..1) sekaligus tombol digital
+     * (aktif mulai [TRIGGER_BUTTON_THRESHOLD]) untuk game yang membaca tombol.
+     */
+    fun setTrigger(left: Boolean, value: Float) = _state.update {
+        val v = value.coerceIn(0f, 1f)
+        val pressed = v >= TRIGGER_BUTTON_THRESHOLD
+        if (left) it.withButton(GamepadButton.LT, pressed).copy(lt = v)
+        else it.withButton(GamepadButton.RT, pressed).copy(rt = v)
     }
 
     /** Lepas semua input (dipakai saat keluar dari layar controller). */
@@ -263,6 +267,19 @@ class HidGamepadManager(context: Context) {
             hid?.reportError(device, BluetoothHidDevice.ERROR_RSP_SUCCESS)
         }
     }
+}
+
+private const val TRIGGER_BUTTON_THRESHOLD = 0.3f
+
+fun HidStatus.label(): String = when (this) {
+    HidStatus.Idle -> "Gamepad belum aktif"
+    HidStatus.Unsupported -> "HP ini tidak mendukung mode gamepad Bluetooth (HID Device)."
+    HidStatus.BluetoothOff -> "Bluetooth mati"
+    HidStatus.Starting -> "Menyiapkan gamepad…"
+    HidStatus.Ready -> "Siap — belum terhubung ke PC"
+    is HidStatus.Connecting -> "Menghubungkan ke $name…"
+    is HidStatus.Connected -> "Terhubung ke $name"
+    is HidStatus.Error -> message
 }
 
 @SuppressLint("MissingPermission")

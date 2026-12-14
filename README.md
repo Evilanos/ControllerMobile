@@ -4,8 +4,16 @@ Aplikasi Android yang mengubah HP menjadi **gamepad Bluetooth** untuk PC.
 HP terdaftar di PC sebagai perangkat HID gamepad asli (pakai API `BluetoothHidDevice`),
 jadi **tidak perlu install aplikasi apa pun di PC**: cukup pasangkan Bluetooth HP dengan PC.
 
-Pengguna bisa memilih layout **Xbox** (A B X Y, LB/RB/LT/RT, stik kiri di atas)
-atau **PlayStation** (✕ ○ □ △, L1/R1/L2/R2, D-pad di atas).
+Fitur:
+
+- Pilih layout **Xbox** (A B X Y, LB/RB/LT/RT, stik kiri di atas)
+  atau **PlayStation** (✕ ○ □ △, L1/R1/L2/R2, D-pad di atas).
+- **Tetap aktif di background**: koneksi dijaga foreground service dengan notifikasi
+  (ada tombol *Matikan*), jadi gamepad tidak putus saat app ditutup atau pindah aplikasi.
+- **Trigger analog**: sentuh bagian atas LT/RT = ringan, geser ke bawah = penuh.
+  Bisa diganti ke mode digital lewat switch di Home.
+- **Atur posisi tombol**: geser tombol untuk memindah, ketuk untuk mengubah ukuran
+  (60–160%). Posisi disimpan terpisah untuk layout Xbox dan PS, dan bisa di-reset.
 
 ## Kebutuhan
 
@@ -40,16 +48,20 @@ harus muncul, dan tombol/stik bisa dites di *Properties*.
 app/src/main/java/com/controllermobile/
 ├── MainActivity.kt              navigasi, izin Bluetooth, mode layar penuh
 ├── ControllerApp.kt             menyimpan instance manager & preferensi
+├── GamepadService.kt            foreground service + notifikasi (aktif di background)
 ├── bluetooth/
 │   ├── HidDescriptor.kt         HID report descriptor (16 tombol, D-pad, 2 stik, 2 trigger)
 │   ├── GamepadState.kt          state input → byte report
 │   └── HidGamepadManager.kt     registrasi HID, koneksi ke PC, kirim report
-├── data/LayoutPrefs.kt          simpan pilihan layout (Xbox / PS)
+├── data/
+│   ├── LayoutPrefs.kt           simpan layout, mode trigger, posisi tombol
+│   └── ControlPlacements.kt     posisi default & format simpan posisi tombol
 └── ui/
     ├── HomeScreen.kt            pilih layout + panel koneksi
-    ├── ControllerScreen.kt      tampilan controller
+    ├── ControllerScreen.kt      tampilan controller (posisi bebas)
+    ├── LayoutEditorScreen.kt    editor posisi & ukuran tombol
     ├── LayoutStyle.kt           label, warna, dan posisi per layout
-    └── components/              tombol, joystick, D-pad
+    └── components/              tombol, trigger, joystick, D-pad
 ```
 
 Tombol di layout Xbox dan PS dikirim ke PC dengan nomor yang sama sesuai posisinya
@@ -63,4 +75,3 @@ Tombol di layout Xbox dan PS dikirim ke PC dengan nomor yang sama sesuai posisin
   Game di luar Steam yang hanya mendukung XInput butuh alat penerjemah seperti x360ce.
 - Beberapa merek HP mematikan profil HID Device di firmware. Kalau begitu, aplikasi
   akan menampilkan status "tidak mendukung mode gamepad Bluetooth".
-- Trigger (LT/RT, L2/R2) saat ini bernilai penuh saat ditekan, belum analog bertahap.

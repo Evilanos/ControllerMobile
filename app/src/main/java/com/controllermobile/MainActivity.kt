@@ -30,8 +30,11 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.controllermobile.bluetooth.HidGamepadManager
 import com.controllermobile.data.LayoutPrefs
+import com.controllermobile.data.TriggerMode
+import com.controllermobile.data.defaultPlacements
 import com.controllermobile.ui.ControllerScreen
 import com.controllermobile.ui.HomeScreen
+import com.controllermobile.ui.LayoutEditorScreen
 import com.controllermobile.ui.style
 import com.controllermobile.ui.theme.ControllerTheme
 
@@ -46,43 +49,52 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
-
-    override fun onDestroy() {
-        super.onDestroy()
-        if (isFinishing) (application as ControllerApp).gamepad.stop()
-    }
+    // Gamepad sengaja tidak dimatikan di onDestroy: GamepadService yang
+    // menjaganya tetap aktif sampai pengguna menekan "Matikan".
 }
 
-private enum class Screen { HOME, CONTROLLER }
+private enum class Screen { HOME, CONTROLLER, EDITOR }
 
-private fun requiredPermissions(): Array<String> =
+/** Izin wajib agar gamepad bisa jalan. */
+private fun requiredPermissions(): List<String> =
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        arrayOf(Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.BLUETOOTH_ADVERTISE)
+        listOf(Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.BLUETOOTH_ADVERTISE)
     } else {
-        emptyArray()
+        emptyList()
     }
 
-private fun hasPermissions(context: Context, permissions: Array<String>) = permissions.all {
+/** Izin opsional: notifikasi status di background. */
+private fun optionalPermissions(): List<String> =
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        listOf(Manifest.permission.POST_NOTIFICATIONS)
+    } else {
+        emptyList()
+    }
+
+private fun hasPermissions(context: Context, permissions: List<String>) = permissions.all {
     ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED
 }
 
 @Composable
 private fun AppRoot(manager: HidGamepadManager, prefs: LayoutPrefs) {
     val context = LocalContext.current
-    val permissions = remember { requiredPermissions() }
-    var granted by remember { mutableStateOf(hasPermissions(context, permissions)) }
+    val required = remember { requiredPermissions() }
+    val toRequest = remember { (required + optionalPermissions()).toTypedArray() }
+    var granted by remember { mutableStateOf(hasPermissions(context, required)) }
     var screen by rememberSaveable { mutableStateOf(Screen.HOME) }
     var layout by remember { mutableStateOf(prefs.layout) }
+    var triggerMode by remember { mutableStateOf(prefs.triggerMode) }
+    var placements by remember(layout) { mutableStateOf(prefs.placements(layout)) }
 
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
-    ) { result -> granted = result.values.all { it } }
+    ) { granted = hasPermissions(context, required) }
 
     LaunchedEffect(Unit) {
-        if (!granted) permissionLauncher.launch(permissions)
+        if (!hasPermissions(context, toRequest.toList())) permissionLauncher.launch(toRequest)
     }
     LaunchedEffect(granted) {
-        if (granted) manager.start()
+        if (granted) GamepadService.start(context)
     }
 
     when (screen) {
@@ -93,8 +105,16 @@ private fun AppRoot(manager: HidGamepadManager, prefs: LayoutPrefs) {
                 layout = it
                 prefs.layout = it
             },
+            triggerMode = triggerMode,
+            onTriggerModeChange = {
+                triggerMode = it
+                prefs.triggerMode = it
+            },
             permissionsGranted = granted,
-            onRequestPermissions = { permissionLauncher.launch(permissions) },
+            onRequestPermissions = { permissionLauncher.launch(toRequest) },
+            onStartGamepad = { GamepadService.start(context) },
+            onStopGamepad = { GamepadService.stop(context) },
+            onEditLayout = { screen = Screen.EDITOR },
             onPlay = { screen = Screen.CONTROLLER },
         )
 
@@ -105,7 +125,30 @@ private fun AppRoot(manager: HidGamepadManager, prefs: LayoutPrefs) {
             }
             BackHandler(onBack = exit)
             FullscreenKeepAwake()
-            ControllerScreen(manager = manager, style = layout.style(), onExit = exit)
+            ControllerScreen(
+                manager = manager,
+                style = layout.style(),
+                placements = placements,
+                analogTriggers = triggerMode == TriggerMode.ANALOG,
+                onExit = exit,
+            )
+        }
+
+        Screen.EDITOR -> {
+            BackHandler { screen = Screen.HOME }
+            FullscreenKeepAwake()
+            LayoutEditorScreen(
+                style = layout.style(),
+                initial = placements,
+                defaults = defaultPlacements(layout),
+                analogTriggers = triggerMode == TriggerMode.ANALOG,
+                onSave = {
+                    prefs.savePlacements(layout, it)
+                    placements = it
+                    screen = Screen.HOME
+                },
+                onCancel = { screen = Screen.HOME },
+            )
         }
     }
 }

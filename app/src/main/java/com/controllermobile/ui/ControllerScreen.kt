@@ -1,17 +1,17 @@
 package com.controllermobile.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.displayCutout
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -22,134 +22,211 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.controllermobile.bluetooth.GamepadButton
 import com.controllermobile.bluetooth.HidGamepadManager
+import com.controllermobile.bluetooth.HidStatus
+import com.controllermobile.data.ControlId
+import com.controllermobile.data.Placement
+import com.controllermobile.data.Placements
 import com.controllermobile.ui.components.DPadControl
 import com.controllermobile.ui.components.DiamondLayout
 import com.controllermobile.ui.components.FaceButton
 import com.controllermobile.ui.components.Joystick
 import com.controllermobile.ui.components.LabelButton
+import com.controllermobile.ui.components.TriggerButton
 import com.controllermobile.ui.theme.TextSecondary
+import kotlin.math.roundToInt
 
 private val Neutral = Color(0xFFB8C0CC)
+
+/** Ukuran kontrol pada skala 100%. */
+fun ControlId.baseSize(): DpSize = when (this) {
+    ControlId.LT, ControlId.RT -> DpSize(92.dp, 56.dp)
+    ControlId.LB, ControlId.RB -> DpSize(84.dp, 40.dp)
+    ControlId.LEFT_STICK, ControlId.RIGHT_STICK -> DpSize(128.dp, 128.dp)
+    ControlId.DPAD -> DpSize(120.dp, 120.dp)
+    ControlId.FACE -> DpSize(150.dp, 150.dp)
+    ControlId.HOME -> DpSize(52.dp, 52.dp)
+    ControlId.BACK, ControlId.START -> DpSize(72.dp, 32.dp)
+    ControlId.L3, ControlId.R3 -> DpSize(52.dp, 30.dp)
+}
+
+fun ControlId.displayName(style: LayoutStyle): String = when (this) {
+    ControlId.LT -> style.lt
+    ControlId.LB -> style.lb
+    ControlId.RB -> style.rb
+    ControlId.RT -> style.rt
+    ControlId.LEFT_STICK -> "Stik kiri"
+    ControlId.RIGHT_STICK -> "Stik kanan"
+    ControlId.DPAD -> "D-pad"
+    ControlId.FACE -> "Tombol ${style.bottom.label} ${style.right.label} ${style.left.label} ${style.top.label}"
+    ControlId.HOME -> style.home
+    ControlId.BACK -> style.back
+    ControlId.START -> style.start
+    ControlId.L3 -> style.l3
+    ControlId.R3 -> style.r3
+}
 
 @Composable
 fun ControllerScreen(
     manager: HidGamepadManager,
     style: LayoutStyle,
+    placements: Placements,
+    analogTriggers: Boolean,
     onExit: () -> Unit,
 ) {
     val status by manager.status.collectAsStateWithLifecycle()
-    val (statusColor, statusText) = status.describe()
 
-    Column(
-        modifier = Modifier
+    ControllerSurface(style) { areaW, areaH ->
+        ControlId.entries.forEach { id ->
+            val placement = placements.getValue(id)
+            PlacedControl(placement, id.baseSize() * placement.scale, areaW, areaH) {
+                ControlContent(id, placement.scale, style, analogTriggers, manager)
+            }
+        }
+        StatusBar(status, onExit, Modifier.align(Alignment.TopCenter))
+    }
+}
+
+/** Latar controller; [content] menerima ukuran area dalam piksel. */
+@Composable
+fun ControllerSurface(
+    style: LayoutStyle,
+    content: @Composable BoxScope.(areaW: Float, areaH: Float) -> Unit,
+) {
+    Box(
+        Modifier
             .fillMaxSize()
             .background(style.background)
             .windowInsetsPadding(WindowInsets.displayCutout)
-            .padding(horizontal = 20.dp, vertical = 10.dp),
+            .padding(8.dp)
     ) {
-        // ------------------------------------------------------- bahu & status
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            LabelButton(style.lt, style.accent, { manager.setTrigger(left = true, pressed = it) }, 84.dp, 40.dp,
-                shape = RoundedCornerShape(topStart = 18.dp, topEnd = 8.dp, bottomStart = 8.dp, bottomEnd = 8.dp))
-            Box(Modifier.size(8.dp))
-            LabelButton(style.lb, style.accent, { manager.setButton(GamepadButton.LB, it) }, 84.dp, 40.dp,
-                shape = RoundedCornerShape(8.dp))
-
-            Row(
-                modifier = Modifier.weight(1f),
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(
-                    Modifier
-                        .size(8.dp)
-                        .background(statusColor, CircleShape)
-                )
-                Text(
-                    statusText,
-                    color = TextSecondary,
-                    fontSize = 11.sp,
-                    maxLines = 1,
-                    modifier = Modifier.padding(start = 6.dp, end = 4.dp),
-                )
-                TextButton(onClick = onExit) { Text("Menu", fontSize = 12.sp) }
-            }
-
-            LabelButton(style.rb, style.accent, { manager.setButton(GamepadButton.RB, it) }, 84.dp, 40.dp,
-                shape = RoundedCornerShape(8.dp))
-            Box(Modifier.size(8.dp))
-            LabelButton(style.rt, style.accent, { manager.setTrigger(left = false, pressed = it) }, 84.dp, 40.dp,
-                shape = RoundedCornerShape(topStart = 8.dp, topEnd = 18.dp, bottomStart = 8.dp, bottomEnd = 8.dp))
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            content(constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat())
         }
+    }
+}
 
-        // ------------------------------------------------------- badan controller
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f)
-                .padding(top = 8.dp),
-        ) {
-            // Kiri: stik kiri + D-pad (urutan beda antara Xbox dan PS)
-            Box(Modifier.weight(1f).fillMaxHeight()) {
-                val leftStick = @Composable { m: Modifier ->
-                    Joystick(style.accent, { x, y -> manager.setLeftStick(x, y) }, m)
-                }
-                val dpad = @Composable { m: Modifier ->
-                    DPadControl(Neutral, { manager.setDpad(it) }, m)
-                }
-                if (style.leftStickOnTop) {
-                    leftStick(Modifier.align(Alignment.TopStart))
-                    dpad(Modifier.align(Alignment.BottomEnd))
+/** Menaruh kontrol dengan titik tengah di posisi [placement]. */
+@Composable
+fun PlacedControl(
+    placement: Placement,
+    size: DpSize,
+    areaW: Float,
+    areaH: Float,
+    overlay: (@Composable BoxScope.() -> Unit)? = null,
+    content: @Composable () -> Unit,
+) {
+    val density = LocalDensity.current
+    val wPx = with(density) { size.width.toPx() }
+    val hPx = with(density) { size.height.toPx() }
+    Box(
+        modifier = Modifier
+            .offset {
+                IntOffset(
+                    (placement.x * areaW - wPx / 2).roundToInt(),
+                    (placement.y * areaH - hPx / 2).roundToInt(),
+                )
+            }
+            .size(size),
+        contentAlignment = Alignment.Center,
+    ) {
+        content()
+        overlay?.invoke(this)
+    }
+}
+
+/**
+ * Isi tiap kontrol. [manager] null berarti mode edit (input tidak dikirim).
+ */
+@Composable
+fun ControlContent(
+    id: ControlId,
+    scale: Float,
+    style: LayoutStyle,
+    analogTriggers: Boolean,
+    manager: HidGamepadManager?,
+) {
+    val size = id.baseSize() * scale
+    val button = { b: GamepadButton -> { pressed: Boolean -> manager?.setButton(b, pressed); Unit } }
+    val small = (12 * scale).sp
+
+    when (id) {
+        ControlId.LT, ControlId.RT -> {
+            val left = id == ControlId.LT
+            TriggerButton(
+                label = if (left) style.lt else style.rt,
+                color = style.accent,
+                analog = analogTriggers,
+                onValueChange = { manager?.setTrigger(left, it) },
+                size = size,
+                shape = if (left) {
+                    RoundedCornerShape(topStart = 18.dp, topEnd = 8.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
                 } else {
-                    dpad(Modifier.align(Alignment.TopStart))
-                    leftStick(Modifier.align(Alignment.BottomEnd))
-                }
-            }
-
-            // Tengah: View/Share, Home, Menu/Options, L3, R3
-            Column(
-                modifier = Modifier
-                    .weight(0.75f)
-                    .fillMaxHeight(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
-            ) {
-                LabelButton(style.home, style.accent, { manager.setButton(GamepadButton.HOME, it) }, 52.dp, 52.dp,
-                    shape = CircleShape, fontSize = 12)
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    LabelButton(style.back, Neutral, { manager.setButton(GamepadButton.BACK, it) }, 72.dp, 32.dp, fontSize = 12)
-                    LabelButton(style.start, Neutral, { manager.setButton(GamepadButton.START, it) }, 72.dp, 32.dp, fontSize = 12)
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    LabelButton(style.l3, Neutral, { manager.setButton(GamepadButton.L3, it) }, 52.dp, 30.dp, fontSize = 11)
-                    LabelButton(style.r3, Neutral, { manager.setButton(GamepadButton.R3, it) }, 52.dp, 30.dp, fontSize = 11)
-                }
-            }
-
-            // Kanan: tombol muka + stik kanan
-            Box(Modifier.weight(1f).fillMaxHeight()) {
-                DiamondLayout(
-                    cell = 50.dp,
-                    top = { FaceButton(style.top, { manager.setButton(GamepadButton.Y, it) }) },
-                    right = { FaceButton(style.right, { manager.setButton(GamepadButton.B, it) }) },
-                    bottom = { FaceButton(style.bottom, { manager.setButton(GamepadButton.A, it) }) },
-                    left = { FaceButton(style.left, { manager.setButton(GamepadButton.X, it) }) },
-                    modifier = Modifier.align(Alignment.TopEnd),
-                )
-                Joystick(
-                    accent = style.accent,
-                    onMove = { x, y -> manager.setRightStick(x, y) },
-                    modifier = Modifier.align(Alignment.BottomStart),
-                )
-            }
+                    RoundedCornerShape(topStart = 8.dp, topEnd = 18.dp, bottomStart = 8.dp, bottomEnd = 8.dp)
+                },
+                fontSize = (13 * scale).sp,
+            )
         }
+        ControlId.LB -> LabelButton(style.lb, style.accent, button(GamepadButton.LB), size.width, size.height,
+            shape = RoundedCornerShape(8.dp), fontSize = (13 * scale).sp)
+        ControlId.RB -> LabelButton(style.rb, style.accent, button(GamepadButton.RB), size.width, size.height,
+            shape = RoundedCornerShape(8.dp), fontSize = (13 * scale).sp)
+        ControlId.LEFT_STICK -> Joystick(style.accent, { x, y -> manager?.setLeftStick(x, y) }, size = size.width)
+        ControlId.RIGHT_STICK -> Joystick(style.accent, { x, y -> manager?.setRightStick(x, y) }, size = size.width)
+        ControlId.DPAD -> DPadControl(Neutral, { manager?.setDpad(it) }, size = size.width)
+        ControlId.FACE -> {
+            val cell = size.width / 3
+            val font = (22 * scale).sp
+            DiamondLayout(
+                cell = cell,
+                top = { FaceButton(style.top, button(GamepadButton.Y), cell, font) },
+                right = { FaceButton(style.right, button(GamepadButton.B), cell, font) },
+                bottom = { FaceButton(style.bottom, button(GamepadButton.A), cell, font) },
+                left = { FaceButton(style.left, button(GamepadButton.X), cell, font) },
+            )
+        }
+        ControlId.HOME -> LabelButton(style.home, style.accent, button(GamepadButton.HOME), size.width, size.height,
+            shape = CircleShape, fontSize = small)
+        ControlId.BACK -> LabelButton(style.back, Neutral, button(GamepadButton.BACK), size.width, size.height, fontSize = small)
+        ControlId.START -> LabelButton(style.start, Neutral, button(GamepadButton.START), size.width, size.height, fontSize = small)
+        ControlId.L3 -> LabelButton(style.l3, Neutral, button(GamepadButton.L3), size.width, size.height, fontSize = (11 * scale).sp)
+        ControlId.R3 -> LabelButton(style.r3, Neutral, button(GamepadButton.R3), size.width, size.height, fontSize = (11 * scale).sp)
+    }
+}
+
+@Composable
+private fun StatusBar(status: HidStatus, onExit: () -> Unit, modifier: Modifier = Modifier) {
+    val (color, text) = status.describe()
+    Row(
+        modifier = modifier
+            .widthIn(max = 280.dp)
+            .background(Color.Black.copy(alpha = 0.35f), RoundedCornerShape(50))
+            .padding(start = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            Modifier
+                .size(8.dp)
+                .background(color, CircleShape)
+        )
+        Text(
+            text,
+            color = TextSecondary,
+            fontSize = 11.sp,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier
+                .weight(1f, fill = false)
+                .padding(start = 6.dp),
+        )
+        TextButton(onClick = onExit) { Text("Menu", fontSize = 12.sp) }
     }
 }

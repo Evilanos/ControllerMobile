@@ -29,6 +29,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.controllermobile.ui.FaceButtonStyle
@@ -83,6 +84,7 @@ fun FaceButton(
     style: FaceButtonStyle,
     onPressedChange: (Boolean) -> Unit,
     size: Dp = 50.dp,
+    fontSize: TextUnit = 22.sp,
 ) {
     PressableButton(
         color = style.color,
@@ -93,7 +95,7 @@ fun FaceButton(
         Text(
             text = style.label,
             color = if (pressed) Color(0xFF0E1116) else style.color,
-            fontSize = 22.sp,
+            fontSize = fontSize,
             fontWeight = FontWeight.Bold,
         )
     }
@@ -108,7 +110,7 @@ fun LabelButton(
     height: Dp,
     modifier: Modifier = Modifier,
     shape: Shape = RoundedCornerShape(50),
-    fontSize: Int = 13,
+    fontSize: TextUnit = 13.sp,
 ) {
     PressableButton(
         color = color,
@@ -119,7 +121,7 @@ fun LabelButton(
         Text(
             text = label,
             color = if (pressed) Color(0xFF0E1116) else color,
-            fontSize = fontSize.sp,
+            fontSize = fontSize,
             fontWeight = FontWeight.SemiBold,
             maxLines = 1,
         )
