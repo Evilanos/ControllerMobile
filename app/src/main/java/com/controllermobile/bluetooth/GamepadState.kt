@@ -3,17 +3,18 @@ package com.controllermobile.bluetooth
 import kotlin.math.roundToInt
 
 /**
- * Tombol logis. Urutan bit mengikuti konvensi gamepad umum, jadi
- * posisi tombol sama untuk layout Xbox maupun PlayStation:
+ * Tombol logis, bernomor sesuai urutan "Standard Gamepad" (lihat [HidDescriptor]).
+ * Posisinya sama untuk layout Xbox maupun PlayStation:
  * A = Cross (bawah), B = Circle (kanan), X = Square (kiri), Y = Triangle (atas).
+ * D-pad tidak ada di sini; ia diatur lewat [GamepadState.dpad].
  */
 enum class GamepadButton(val bit: Int) {
     A(0), B(1), X(2), Y(3),
     LB(4), RB(5),
-    BACK(6), START(7),
-    L3(8), R3(9),
-    HOME(10),
-    LT(11), RT(12),
+    LT(6), RT(7),
+    BACK(8), START(9),
+    L3(10), R3(11),
+    HOME(16),
 }
 
 object DPad {
@@ -22,6 +23,12 @@ object DPad {
     const val DOWN = 4
     const val LEFT = 8
 }
+
+// Nomor tombol D-pad di urutan Standard Gamepad
+private const val BIT_DPAD_UP = 12
+private const val BIT_DPAD_DOWN = 13
+private const val BIT_DPAD_LEFT = 14
+private const val BIT_DPAD_RIGHT = 15
 
 data class GamepadState(
     val buttons: Int = 0,
@@ -42,13 +49,28 @@ data class GamepadState(
     }
 
     /** Payload input report (tanpa Report ID), sesuai [HidDescriptor]. */
-    fun toReport(): ByteArray = byteArrayOf(
-        (buttons and 0xFF).toByte(),
-        ((buttons shr 8) and 0xFF).toByte(),
-        hat().toByte(),
-        axis(lx), axis(ly), axis(rx), axis(ry),
-        trigger(lt), trigger(rt),
-    )
+    fun toReport(): ByteArray {
+        // D-pad dikirim dua kali: sebagai tombol 12-15 (browser, Steam) dan
+        // sebagai hat switch (game DirectInput).
+        val all = buttons or dpadButtonBits()
+        return byteArrayOf(
+            (all and 0xFF).toByte(),
+            ((all shr 8) and 0xFF).toByte(),
+            ((all shr 16) and 0xFF).toByte(),
+            hat().toByte(),
+            axis(lx), axis(ly), axis(rx), axis(ry),
+            trigger(lt), trigger(rt),
+        )
+    }
+
+    private fun dpadButtonBits(): Int {
+        var bits = 0
+        if (dpad and DPad.UP != 0) bits = bits or (1 shl BIT_DPAD_UP)
+        if (dpad and DPad.DOWN != 0) bits = bits or (1 shl BIT_DPAD_DOWN)
+        if (dpad and DPad.LEFT != 0) bits = bits or (1 shl BIT_DPAD_LEFT)
+        if (dpad and DPad.RIGHT != 0) bits = bits or (1 shl BIT_DPAD_RIGHT)
+        return bits
+    }
 
     private fun hat(): Int = when (dpad and 0xF) {
         DPad.UP -> 0
