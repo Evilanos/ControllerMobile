@@ -33,14 +33,18 @@ To update, download and install the new APK over the old one. Your settings are 
 
 ## Features
 
-- **Xbox or PlayStation layout**: Xbox uses A B X Y and LB/RB/LT/RT, with the left stick on top.
-  PlayStation uses ✕ ○ □ △ and L1/R1/L2/R2, with the D-pad on top.
+- **Xbox, PlayStation or Switch layout**: Xbox uses A B X Y and LB/RB/LT/RT, with the left stick on top.
+  PlayStation uses ✕ ○ □ △ and L1/R1/L2/R2, with the D-pad on top. Switch uses the Nintendo
+  A B X Y arrangement (A on the right, B at the bottom), L/R/ZL/ZR and −/+.
 - **Two analog sticks, a D-pad that registers diagonals, and every standard button**:
   face buttons, bumpers, triggers, View/Menu (Share/Options), Home, L3/R3.
 - **Analog triggers**: touch near the top of LT/RT for a light press and slide down for a full press.
   You can switch to digital (all-or-nothing) triggers.
-- **Custom button layout**: drag controls anywhere and resize them. Each layout (Xbox/PS)
+- **Custom button layout**: drag controls anywhere and resize them. Each layout
   keeps its own arrangement.
+- **Your own design**: pick the button shape (round, rounded, square, hexagon) and style
+  (outline, filled, transparent), the accent color and button transparency, or hide the labels.
+- **Custom wallpaper**: use the layout's background, a solid color, or a picture from your gallery.
 - **Stays connected in the background**: a foreground service with a status notification
   keeps the gamepad running after you leave the app.
 - Multi-touch, haptic feedback, and full-screen landscape mode.
@@ -83,7 +87,7 @@ On later sessions you usually only need to open the app. It reconnects to the la
 
 ### 4. Play
 
-1. Pick the **Xbox** or **PlayStation** layout.
+1. Pick the **Xbox**, **PlayStation** or **Switch** layout.
 2. Tap **Mulai Main** (Start playing) to open the full-screen controller.
 3. Tap **Menu** at the top, or use the back gesture, to return to the home screen.
 
@@ -98,7 +102,24 @@ To check that Windows sees the gamepad, press `Win + R`, type `joy.cpl`, and pre
 4. Use **Panel ↓/↑** to move the editor panel if it covers a control you want to reach.
 5. Tap **Simpan** (Save). **Reset** restores the default layout, and **Batal** (Cancel) discards changes.
 
-Positions are saved separately for the Xbox and PlayStation layouts.
+Positions are saved separately for each layout.
+
+### Customizing the look
+
+On the home screen, tap **Ubah tampilan** (Change appearance). The preview on the left updates
+as you change things, and every change is saved right away.
+
+| Setting | Options |
+|---|---|
+| **Bentuk tombol** (Button shape) | Round, rounded, square, hexagon |
+| **Gaya tombol** (Button style) | Outline, filled, transparent |
+| **Transparansi tombol** (Transparency) | 30–100%, useful with a wallpaper |
+| **Tampilkan label tombol** (Show labels) | Hide the letters/symbols for a clean look |
+| **Warna aksen** (Accent color) | The layout's own color or one of 9 colors |
+| **Tombol muka satu warna** (One-color face buttons) | Face buttons use the accent color |
+| **Latar belakang** (Background) | The layout's color, a solid color, or a picture from your gallery. For pictures, use **Gelapkan gambar** (Darken) to keep the buttons easy to see |
+
+**Kembalikan tampilan bawaan** (Restore default look) resets everything. The look applies to all layouts.
 
 ### Triggers
 
@@ -119,7 +140,9 @@ Windows sees the phone as a **generic (DirectInput) gamepad**, not an Xbox (XInp
   Steam then maps the phone like any other controller, and it works in most games.
 - **Non-Steam games that only support XInput:** add the game to Steam as a non-Steam game, or use
   a translation tool such as [x360ce](https://www.x360ce.com/).
-- Button numbering is the same in both layouts, so ✕ = A, ○ = B, □ = X, △ = Y. The layout only changes how the controller looks.
+- Buttons are sent by **position**, so the layout only changes how the controller looks.
+  The bottom face button is always button 1 (Xbox A, PlayStation ✕, Switch B), the right one is
+  button 2 (B, ○, A), the left one button 3 (X, □, Y) and the top one button 4 (Y, △, X).
 
 ## Troubleshooting
 
@@ -183,14 +206,17 @@ app/src/main/java/com/controllermobile/
 │   ├── GamepadState.kt          input state → HID report bytes
 │   └── HidGamepadManager.kt     HID registration, PC connection, report sending
 ├── data/
-│   ├── LayoutPrefs.kt           saved layout, trigger mode, button positions
-│   └── ControlPlacements.kt     default positions and their saved format
+│   ├── LayoutPrefs.kt           saved layout, trigger mode, button positions, appearance
+│   ├── ControlPlacements.kt     default positions and their saved format
+│   ├── Appearance.kt            button shape/style, colors, background settings
+│   └── WallpaperStore.kt        copies the chosen wallpaper into app storage
 └── ui/
     ├── HomeScreen.kt            layout picker and connection panel
     ├── ControllerScreen.kt      the controller itself
     ├── LayoutEditorScreen.kt    drag & resize editor
+    ├── AppearanceScreen.kt      look & wallpaper settings with live preview
     ├── LayoutStyle.kt           labels and colors per layout
-    └── components/              buttons, triggers, joystick, D-pad
+    └── components/              buttons, triggers, joystick, D-pad, shapes
 ```
 
 The app's interface text is currently in Indonesian.

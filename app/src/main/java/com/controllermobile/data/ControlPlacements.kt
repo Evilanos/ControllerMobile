@@ -36,8 +36,8 @@ fun defaultPlacements(layout: ControllerLayout): Placements {
         ControlId.R3 to Placement(0.55f, 0.68f),
     )
     val left = when (layout) {
-        // Xbox: stik kiri di atas, D-pad di bawah
-        ControllerLayout.XBOX -> mapOf(
+        // Xbox & Switch Pro: stik kiri di atas, D-pad di bawah
+        ControllerLayout.XBOX, ControllerLayout.SWITCH -> mapOf(
             ControlId.LEFT_STICK to Placement(0.14f, 0.42f),
             ControlId.DPAD to Placement(0.32f, 0.76f),
         )

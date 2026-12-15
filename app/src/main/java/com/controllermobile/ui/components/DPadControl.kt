@@ -21,6 +21,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.controllermobile.bluetooth.DPad
+import com.controllermobile.data.ButtonShape
 import kotlin.math.atan2
 
 // Sektor 45° mulai dari kanan, searah jarum jam (sumbu Y layar ke bawah).
@@ -49,6 +50,13 @@ fun DPadControl(
     var mask by remember { mutableIntStateOf(0) }
     val callback by rememberUpdatedState(onChange)
     val view = LocalView.current
+    val appearance = LocalAppearance.current
+    val idle = appearance.style.colors(color, pressed = false).fill
+    val active = appearance.style.colors(color, pressed = true).fill
+    val cornerRatio = when (appearance.shape) {
+        ButtonShape.CIRCLE, ButtonShape.ROUNDED -> 0.25f
+        ButtonShape.SQUARE, ButtonShape.HEXAGON -> 0.06f
+    }
 
     Canvas(
         modifier = modifier
@@ -94,9 +102,7 @@ fun DPadControl(
     ) {
         val s = this.size.minDimension
         val arm = s / 3f
-        val corner = CornerRadius(arm * 0.25f)
-        val idle = color.copy(alpha = 0.16f)
-        val active = color.copy(alpha = 0.9f)
+        val corner = CornerRadius(arm * cornerRatio)
 
         fun drawArm(topLeft: Offset, pressed: Boolean) =
             drawRoundRect(if (pressed) active else idle, topLeft, Size(arm, arm), corner)
@@ -107,6 +113,6 @@ fun DPadControl(
         drawArm(Offset(arm * 2, arm), mask and DPad.RIGHT != 0)
         drawArm(Offset(arm, arm * 2), mask and DPad.DOWN != 0)
         drawArm(Offset(0f, arm), mask and DPad.LEFT != 0)
-        drawCircle(color.copy(alpha = 0.5f), arm * 0.15f, center)
+        drawCircle(active.copy(alpha = 0.5f), arm * 0.15f, center)
     }
 }

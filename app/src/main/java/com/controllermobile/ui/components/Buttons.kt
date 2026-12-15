@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -37,7 +36,7 @@ import com.controllermobile.ui.FaceButtonStyle
 /**
  * Tombol yang melaporkan tekan/lepas (bukan klik), mendukung multi-touch:
  * setiap tombol menangani jarinya sendiri, jadi beberapa tombol bisa
- * ditekan bersamaan.
+ * ditekan bersamaan. Warna mengikuti gaya tombol di [LocalAppearance].
  */
 @Composable
 fun PressableButton(
@@ -45,17 +44,18 @@ fun PressableButton(
     shape: Shape,
     onPressedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
-    content: @Composable BoxScope.(pressed: Boolean) -> Unit,
+    content: @Composable BoxScope.(labelColor: Color) -> Unit,
 ) {
     var pressed by remember { mutableStateOf(false) }
     val callback by rememberUpdatedState(onPressedChange)
     val view = LocalView.current
+    val colors = LocalAppearance.current.style.colors(color, pressed)
 
     Box(
         modifier = modifier
             .clip(shape)
-            .background(if (pressed) color.copy(alpha = 0.9f) else color.copy(alpha = 0.16f))
-            .border(1.5.dp, color.copy(alpha = if (pressed) 1f else 0.7f), shape)
+            .background(colors.fill)
+            .then(if (colors.border != null) Modifier.border(1.5.dp, colors.border, shape) else Modifier)
             .pointerInput(Unit) {
                 awaitEachGesture {
                     awaitFirstDown(requireUnconsumed = false).consume()
@@ -75,7 +75,7 @@ fun PressableButton(
             },
         contentAlignment = Alignment.Center,
     ) {
-        content(pressed)
+        content(colors.label)
     }
 }
 
@@ -88,16 +88,11 @@ fun FaceButton(
 ) {
     PressableButton(
         color = style.color,
-        shape = CircleShape,
+        shape = LocalAppearance.current.shape.round(),
         onPressedChange = onPressedChange,
         modifier = Modifier.size(size),
-    ) { pressed ->
-        Text(
-            text = style.label,
-            color = if (pressed) Color(0xFF0E1116) else style.color,
-            fontSize = fontSize,
-            fontWeight = FontWeight.Bold,
-        )
+    ) { labelColor ->
+        ControlLabel(style.label, labelColor, fontSize, FontWeight.Bold)
     }
 }
 
@@ -117,15 +112,16 @@ fun LabelButton(
         shape = shape,
         onPressedChange = onPressedChange,
         modifier = modifier.size(width, height),
-    ) { pressed ->
-        Text(
-            text = label,
-            color = if (pressed) Color(0xFF0E1116) else color,
-            fontSize = fontSize,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 1,
-        )
+    ) { labelColor ->
+        ControlLabel(label, labelColor, fontSize, FontWeight.SemiBold)
     }
+}
+
+/** Label tombol; disembunyikan kalau pengguna mematikan "Tampilkan label". */
+@Composable
+fun ControlLabel(text: String, color: Color, fontSize: TextUnit, weight: FontWeight) {
+    if (!LocalAppearance.current.showLabels) return
+    Text(text = text, color = color, fontSize = fontSize, fontWeight = weight, maxLines = 1)
 }
 
 /** Menyusun 4 elemen dalam formasi berlian (atas, kanan, bawah, kiri). */

@@ -17,6 +17,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.controllermobile.data.ButtonStyle
 
 private const val KNOB_RATIO = 0.4f
 
@@ -34,6 +35,7 @@ fun Joystick(
     var knob by remember { mutableStateOf(Offset.Zero) }
     var active by remember { mutableStateOf(false) }
     val callback by rememberUpdatedState(onMove)
+    val style = LocalAppearance.current.style
 
     Canvas(
         modifier = modifier
@@ -74,12 +76,22 @@ fun Joystick(
     ) {
         val radius = this.size.minDimension / 2f
         val travel = radius * (1f - KNOB_RATIO)
-        drawCircle(Color.White.copy(alpha = 0.05f), radius)
-        drawCircle(accent.copy(alpha = if (active) 0.8f else 0.35f), radius - 2f, style = Stroke(3f))
-        drawCircle(
-            color = accent.copy(alpha = if (active) 0.95f else 0.6f),
-            radius = radius * KNOB_RATIO,
-            center = center + knob * travel,
-        )
+        val knobCenter = center + knob * travel
+        when (style) {
+            ButtonStyle.OUTLINE -> {
+                drawCircle(Color.White.copy(alpha = 0.05f), radius)
+                drawCircle(accent.copy(alpha = if (active) 0.8f else 0.35f), radius - 2f, style = Stroke(3f))
+                drawCircle(accent.copy(alpha = if (active) 0.95f else 0.6f), radius * KNOB_RATIO, knobCenter)
+            }
+            ButtonStyle.FILLED -> {
+                drawCircle(accent.copy(alpha = if (active) 0.35f else 0.22f), radius)
+                drawCircle(accent, radius * KNOB_RATIO, knobCenter)
+            }
+            ButtonStyle.GHOST -> {
+                drawCircle(Color.White.copy(alpha = 0.04f), radius)
+                drawCircle(Color.White.copy(alpha = if (active) 0.6f else 0.22f), radius - 1.5f, style = Stroke(2f))
+                drawCircle(Color.White.copy(alpha = if (active) 0.55f else 0.3f), radius * KNOB_RATIO, knobCenter)
+            }
+        }
     }
 }

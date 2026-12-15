@@ -71,4 +71,6 @@ dependencies {
     debugImplementation("androidx.compose.ui:ui-tooling")
 
     testImplementation("junit:junit:4.13.2")
+    // org.json asli untuk unit test (versi di android.jar hanya stub)
+    testImplementation("org.json:json:20240303")
 }

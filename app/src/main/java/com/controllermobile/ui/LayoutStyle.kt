@@ -1,11 +1,18 @@
 package com.controllermobile.ui
 
 import androidx.compose.ui.graphics.Color
+import com.controllermobile.data.Appearance
 import com.controllermobile.data.ControllerLayout
 
 data class FaceButtonStyle(val label: String, val color: Color)
 
-/** Semua yang membedakan tampilan layout Xbox dan PlayStation. */
+/**
+ * Label dan warna bawaan tiap layout. Posisi default kontrol ada di
+ * [com.controllermobile.data.defaultPlacements].
+ *
+ * Tombol muka dikirim ke PC berdasarkan POSISI, bukan label: tombol bawah
+ * selalu tombol 0 (Xbox A, PS ✕, Switch B), kanan tombol 1, kiri 2, atas 3.
+ */
 data class LayoutStyle(
     val name: String,
     val summary: String,
@@ -24,11 +31,6 @@ data class LayoutStyle(
     val home: String,
     val l3: String,
     val r3: String,
-    /**
-     * Xbox: stik kiri di atas, D-pad di bawah (asimetris).
-     * PlayStation: D-pad di atas, stik kiri di bawah (simetris).
-     */
-    val leftStickOnTop: Boolean,
 )
 
 fun ControllerLayout.style(): LayoutStyle = when (this) {
@@ -44,7 +46,6 @@ fun ControllerLayout.style(): LayoutStyle = when (this) {
         lb = "LB", rb = "RB", lt = "LT", rt = "RT",
         back = "View", start = "Menu", home = "Guide",
         l3 = "LS", r3 = "RS",
-        leftStickOnTop = true,
     )
     ControllerLayout.PLAYSTATION -> LayoutStyle(
         name = "PlayStation",
@@ -58,6 +59,32 @@ fun ControllerLayout.style(): LayoutStyle = when (this) {
         lb = "L1", rb = "R1", lt = "L2", rt = "R2",
         back = "Share", start = "Options", home = "PS",
         l3 = "L3", r3 = "R3",
-        leftStickOnTop = false,
+    )
+    ControllerLayout.SWITCH -> LayoutStyle(
+        name = "Switch",
+        summary = "A B X Y · L R · ZL ZR",
+        accent = Color(0xFFFF4554),
+        background = Color(0xFF131316),
+        // Susunan Nintendo: X atas, A kanan, B bawah, Y kiri
+        top = FaceButtonStyle("X", Color(0xFFD9DCE1)),
+        right = FaceButtonStyle("A", Color(0xFFD9DCE1)),
+        bottom = FaceButtonStyle("B", Color(0xFFD9DCE1)),
+        left = FaceButtonStyle("Y", Color(0xFFD9DCE1)),
+        lb = "L", rb = "R", lt = "ZL", rt = "ZR",
+        back = "−", start = "+", home = "Home",
+        l3 = "LS", r3 = "RS",
+    )
+}
+
+/** Terapkan warna aksen & opsi "satu warna" dari pengaturan tampilan. */
+fun LayoutStyle.applying(appearance: Appearance): LayoutStyle {
+    val accent = appearance.accent?.let { Color(it) } ?: accent
+    fun face(f: FaceButtonStyle) = if (appearance.monoFace) f.copy(color = accent) else f
+    return copy(
+        accent = accent,
+        top = face(top),
+        right = face(right),
+        bottom = face(bottom),
+        left = face(left),
     )
 }

@@ -30,6 +30,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.graphics.ImageBitmap
+import com.controllermobile.data.Appearance
 import com.controllermobile.data.ControlId
 import com.controllermobile.data.MAX_SCALE
 import com.controllermobile.data.MIN_SCALE
@@ -46,10 +48,13 @@ fun LayoutEditorScreen(
     style: LayoutStyle,
     initial: Placements,
     defaults: Placements,
+    appearance: Appearance,
+    wallpaper: ImageBitmap?,
     analogTriggers: Boolean,
     onSave: (Placements) -> Unit,
     onCancel: () -> Unit,
 ) {
+    val themed = style.applying(appearance)
     var current by remember { mutableStateOf(initial) }
     var selected by remember { mutableStateOf<ControlId?>(null) }
     var panelAtTop by remember { mutableStateOf(true) }
@@ -58,7 +63,7 @@ fun LayoutEditorScreen(
         current = current + (id to transform(current.getValue(id)))
     }
 
-    ControllerSurface(style) { areaW, areaH ->
+    ControllerSurface(themed, appearance, wallpaper) { areaW, areaH ->
         ControlId.entries.forEach { id ->
             val placement = current.getValue(id)
             PlacedControl(
@@ -81,7 +86,7 @@ fun LayoutEditorScreen(
                     )
                 },
             ) {
-                ControlContent(id, placement.scale, style, analogTriggers, manager = null)
+                ControlContent(id, placement.scale, themed, analogTriggers, manager = null)
             }
         }
 
@@ -109,7 +114,7 @@ fun LayoutEditorScreen(
                     value = current.getValue(sel).scale,
                     onValueChange = { v -> update(sel) { it.copy(scale = v) } },
                     valueRange = MIN_SCALE..MAX_SCALE,
-                    colors = SliderDefaults.colors(thumbColor = style.accent, activeTrackColor = style.accent),
+                    colors = SliderDefaults.colors(thumbColor = themed.accent, activeTrackColor = themed.accent),
                 )
             }
             Row(verticalAlignment = Alignment.CenterVertically) {

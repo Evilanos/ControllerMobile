@@ -7,7 +7,6 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -29,7 +28,7 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 
 /**
- * Tombol trigger (LT/RT, L2/R2).
+ * Tombol trigger (LT/RT, L2/R2, ZL/ZR).
  *
  * Mode analog: nilai ditentukan posisi jari dari atas (ringan) ke bawah
  * (penuh), dan bisa digeser selama ditekan. Mode digital: langsung penuh.
@@ -49,21 +48,25 @@ fun TriggerButton(
     val callback by rememberUpdatedState(onValueChange)
     val isAnalog by rememberUpdatedState(analog)
     val view = LocalView.current
+    val buttonStyle = LocalAppearance.current.style
+    val idle = buttonStyle.colors(color, pressed = false)
+    val active = buttonStyle.colors(color, pressed = true)
+    val current = if (value > 0f) active else idle
 
     Box(
         modifier = modifier
             .size(size)
             .clip(shape)
-            .background(color.copy(alpha = 0.16f))
+            .background(idle.fill)
             .drawBehind {
                 if (value > 0f) {
                     drawRect(
-                        color = color.copy(alpha = 0.85f),
+                        color = active.fill,
                         size = Size(this.size.width, this.size.height * value),
                     )
                 }
             }
-            .border(1.5.dp, color.copy(alpha = if (value > 0f) 1f else 0.7f), shape)
+            .then(if (current.border != null) Modifier.border(1.5.dp, current.border, shape) else Modifier)
             .pointerInput(Unit) {
                 awaitEachGesture {
                     fun valueAt(y: Float): Float =
@@ -97,12 +100,6 @@ fun TriggerButton(
             },
         contentAlignment = Alignment.Center,
     ) {
-        Text(
-            text = label,
-            color = if (value > 0.5f) Color(0xFF0E1116) else color,
-            fontSize = fontSize,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 1,
-        )
+        ControlLabel(label, if (value > 0.5f) active.label else idle.label, fontSize, FontWeight.SemiBold)
     }
 }

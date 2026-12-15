@@ -42,6 +42,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -73,6 +74,7 @@ fun HomeScreen(
     onStartGamepad: () -> Unit,
     onStopGamepad: () -> Unit,
     onEditLayout: () -> Unit,
+    onEditAppearance: () -> Unit,
     onPlay: () -> Unit,
 ) {
     val status by manager.status.collectAsStateWithLifecycle()
@@ -110,7 +112,7 @@ fun HomeScreen(
         ) {
             Text("Controller Mobile", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
             Text("Pilih layout controller", color = TextSecondary)
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 ControllerLayout.entries.forEach { option ->
                     LayoutCard(
                         style = option.style(),
@@ -128,8 +130,13 @@ fun HomeScreen(
             ) {
                 Text("Mulai Main", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
             }
-            OutlinedButton(onClick = onEditLayout, modifier = Modifier.fillMaxWidth()) {
-                Text("Atur posisi tombol (${layout.style().name})")
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = onEditLayout, modifier = Modifier.weight(1f)) {
+                    Text("Atur posisi tombol", maxLines = 1)
+                }
+                OutlinedButton(onClick = onEditAppearance, modifier = Modifier.weight(1f)) {
+                    Text("Ubah tampilan", maxLines = 1)
+                }
             }
             SettingRow(
                 title = "Trigger analog",
@@ -262,19 +269,26 @@ private fun LayoutCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
+                .padding(horizontal = 6.dp, vertical = 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             DiamondLayout(
-                cell = 26.dp,
+                cell = 24.dp,
                 top = { MiniFace(style.top) },
                 right = { MiniFace(style.right) },
                 bottom = { MiniFace(style.bottom) },
                 left = { MiniFace(style.left) },
             )
-            Text(style.name, fontWeight = FontWeight.Bold)
-            Text(style.summary, color = TextSecondary, fontSize = 11.sp, maxLines = 1)
+            Text(style.name, fontWeight = FontWeight.Bold, maxLines = 1)
+            Text(
+                style.summary,
+                color = TextSecondary,
+                fontSize = 10.sp,
+                maxLines = 2,
+                textAlign = TextAlign.Center,
+                lineHeight = 13.sp,
+            )
             Text(
                 if (selected) "Dipilih" else " ",
                 color = style.accent,
@@ -289,11 +303,11 @@ private fun LayoutCard(
 private fun MiniFace(face: FaceButtonStyle) {
     Box(
         modifier = Modifier
-            .size(22.dp)
+            .size(20.dp)
             .background(face.color.copy(alpha = 0.2f), CircleShape),
         contentAlignment = Alignment.Center,
     ) {
-        Text(face.label, color = face.color, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+        Text(face.label, color = face.color, fontSize = 10.sp, fontWeight = FontWeight.Bold)
     }
 }
 
