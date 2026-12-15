@@ -1,10 +1,31 @@
 # Controller Mobile
 
+[![Latest release](https://img.shields.io/github/v/release/Evilanos/ControllerMobile?label=latest%20release)](https://github.com/Evilanos/ControllerMobile/releases/latest)
+![Android 9+](https://img.shields.io/badge/Android-9%2B-3DDC84?logo=android&logoColor=white)
+
 Turn your Android phone into a **Bluetooth gamepad for your PC**.
 
-The phone registers itself as a real Bluetooth HID gamepad (using Android's
-`BluetoothHidDevice` API), so **nothing needs to be installed on the PC**. Pair the
-phone over Bluetooth and the PC sees a game controller.
+The phone registers itself as a real Bluetooth HID gamepad, so **nothing needs to be
+installed on the PC**. Pair the phone over Bluetooth and the PC sees a game controller.
+
+## Download
+
+### [⬇ Download ControllerMobile.apk](https://github.com/Evilanos/ControllerMobile/releases/latest/download/ControllerMobile.apk)
+
+This link always gives you the latest version. Older versions and release notes are on the
+[Releases page](https://github.com/Evilanos/ControllerMobile/releases).
+
+> **Project status:** early development. The app has not been widely tested on real
+> devices yet, so expect rough edges. [Bug reports](https://github.com/Evilanos/ControllerMobile/issues) are welcome.
+
+### Install on your phone
+
+1. Open the download link above **on your Android phone**, or copy the APK to the phone.
+2. Open `ControllerMobile.apk`. If Android asks, allow **Install unknown apps** for your browser or file manager.
+3. Tap **Install**. If Google Play Protect shows a warning, tap **More details › Install anyway**.
+   This is expected for apps installed outside the Play Store.
+
+To update, download and install the new APK over the old one. Your settings are kept.
 
 ## Features
 
@@ -20,45 +41,14 @@ phone over Bluetooth and the PC sees a game controller.
   keeps the gamepad running after you leave the app.
 - Multi-touch, haptic feedback, and full-screen landscape mode.
 
-> **Project status:** early development. The app has not been widely tested on
-> real devices yet, so expect rough edges. Bug reports are welcome.
-
 ## Requirements
 
 | | |
 |---|---|
 | **Phone** | Android 9 (API 28) or newer, with Bluetooth. The phone must support the Bluetooth HID Device profile (see [Troubleshooting](#troubleshooting)). |
 | **PC** | Windows 10/11 with Bluetooth. Other systems that support Bluetooth gamepads should also work. |
-| **To build** | [Android Studio](https://developer.android.com/studio) (latest version). It includes the JDK and Android SDK it needs. |
 
 iOS is not supported, because iPhones cannot act as Bluetooth HID devices.
-
-## Installation
-
-There is no prebuilt APK yet, so you build the app from source.
-
-### Option A: Run directly from Android Studio
-
-1. Clone the repository:
-   ```bash
-   git clone https://github.com/Evilanos/ControllerMobile.git
-   ```
-2. Open Android Studio, choose **File › Open**, and select the `ControllerMobile` folder.
-3. Wait for **Gradle sync** to finish. The first sync downloads Gradle and the Android SDK, which can take several minutes.
-4. Enable **USB debugging** on your phone:
-   1. Go to **Settings › About phone** and tap **Build number** 7 times to unlock Developer options.
-   2. Go to **Settings › Developer options** and turn on **USB debugging**.
-5. Connect the phone by USB and accept the "Allow USB debugging?" prompt.
-6. Select your phone in the device dropdown and click **Run ▶**.
-
-> The Android emulator will not work, because it has no real Bluetooth hardware. Use a physical phone.
-
-### Option B: Build an APK and install it manually
-
-1. Follow steps 1–3 above.
-2. In Android Studio, choose **Build › Build App Bundle(s) / APK(s) › Build APK(s)**.
-3. The APK is written to `app/build/outputs/apk/debug/app-debug.apk`.
-4. Copy the APK to your phone and open it. Allow "Install unknown apps" when Android asks.
 
 ## Usage
 
@@ -137,6 +127,45 @@ Windows sees the phone as a **generic (DirectInput) gamepad**, not an Xbox (XInp
 | Error about another app using Bluetooth HID | Close any other app that turns the phone into a keyboard, mouse, or gamepad, then reopen this app. |
 | Game ignores the controller | See [Using it in games](#using-it-in-games). The game probably only supports XInput. |
 | Connection drops when the phone sleeps | Allow the app to run without battery restrictions: **Settings › Apps › Controller Mobile › Battery › Unrestricted**. |
+| "App not installed" when updating | The installed copy was signed with a different key (for example, a build you made yourself). Uninstall it first, then install the downloaded APK. |
+
+## Building from source
+
+You only need this if you want to change the code. To just use the app, [download the APK](#download).
+
+Requirements: [Android Studio](https://developer.android.com/studio), or JDK 17 plus the Android SDK (platform 35).
+
+```bash
+git clone https://github.com/Evilanos/ControllerMobile.git
+cd ControllerMobile
+./gradlew assembleDebug        # Windows: gradlew.bat assembleDebug
+```
+
+The APK is written to `app/build/outputs/apk/debug/app-debug.apk`. You can also open the folder
+in Android Studio and press **Run ▶** with your phone connected over USB debugging.
+The Android emulator will not work, because it has no real Bluetooth hardware.
+
+### Publishing a release (maintainers)
+
+Releases are built and published by GitHub Actions (`.github/workflows/release.yml`) when a
+version tag is pushed:
+
+```bash
+git tag v0.2.0
+git push origin v0.2.0
+```
+
+The workflow builds a signed APK and attaches it to a new GitHub Release as `ControllerMobile.apk`.
+It needs these repository secrets (**Settings › Secrets and variables › Actions**):
+
+| Secret | Value |
+|---|---|
+| `KEYSTORE_BASE64` | The release keystore (`.jks`), base64-encoded |
+| `KEYSTORE_PASSWORD` | Keystore password |
+| `KEY_ALIAS` | Key alias inside the keystore |
+| `KEY_PASSWORD` | Key password |
+
+Always sign releases with the same keystore. Otherwise users cannot install updates over an older version.
 
 ## Project structure
 
