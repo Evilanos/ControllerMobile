@@ -27,6 +27,10 @@ This link always gives you the latest version. Older versions and release notes 
 
 To update, download and install the new APK over the old one. Your settings are kept.
 
+> **Updating from v0.1.0?** v0.1.1 changes how buttons are reported to the PC. After updating,
+> remove the pairing on both the PC and the phone, then pair again. Otherwise Windows keeps
+> using the old button layout and some buttons will not work.
+
 ## Features
 
 - **Xbox or PlayStation layout**: Xbox uses A B X Y and LB/RB/LT/RT, with the left stick on top.
